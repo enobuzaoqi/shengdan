@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>贺卡林 · 三棵圣诞树</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:#05070f;color:#f4efe2;overflow:hidden;
+    font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+
+  /* ===== 背景 ===== */
+  .bg{
+    position:fixed;inset:0;z-index:0;
+    background:
+      radial-gradient(120% 80% at 50% 106%, #17364f 0%, rgba(8,14,26,0) 62%),
+      radial-gradient(80% 60% at 50% 4%, #1d2f52 0%, rgba(5,7,15,0) 72%),
+      linear-gradient(#04060d, #070c18 55%, #0a1424);
+  }
+  .bg::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(80% 70% at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%);
+  }
+  #stars{position:fixed;inset:0;z-index:1;pointer-events:none}
+  .star{position:absolute;border-radius:50%;background:#fff;opacity:.7;animation:twinkle 4s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.12;transform:scale(.7)}50%{opacity:.9;transform:scale(1)}}
+  #snow{position:fixed;inset:0;z-index:2;pointer-events:none}
+
+  /* ===== 顶部 ===== */
+  .hud{
+    position:absolute;top:0;left:0;right:0;z-index:8;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding-top:clamp(12px,2.2vh,26px);pointer-events:none;text-align:center;
+  }
+  .hud .title{
+    font-family:"Noto Serif SC",serif;font-weight:600;
+    font-size:clamp(16px,2.1vw,22px);letter-spacing:.4em;text-indent:.4em;
+    color:#f7ecd0;text-shadow:0 0 22px rgba(255,205,130,.42);
+  }
+  .hud .sub{font-size:clamp(10.5px,.9vw,12px);letter-spacing:.16em;color:#93a8c0}
+  .hud .count{
+    margin-top:2px;font-size:11px;letter-spacing:.2em;color:#c8b489;
+    border:1px solid rgba(200,180,137,.35);border-radius:999px;
+    padding:3px 12px;background:rgba(255,240,205,.05);
+  }
+  .sound{
+    position:absolute;top:clamp(12px,2.2vh,26px);right:16px;z-index:9;
+    width:34px;height:34px;border-radius:50%;cursor:pointer;
+    border:1px solid rgba(200,180,137,.3);background:rgba(255,240,205,.05);
+    color:#d9c39a;font-size:15px;line-height:1;display:grid;place-items:center;transition:.25s;
+  }
+  .sound:hover{background:rgba(255,240,205,.13)}
+  .sound.off{opacity:.45}
+
+  /* ===== 三棵树 ===== */
+  .forest{
+    position:absolute;inset:0;z-index:3;display:flex;align-items:center;
+    padding:clamp(76px,10vh,108px) clamp(8px,1.6vw,20px) clamp(42px,6vh,62px);
+    overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;
+  }
+  .forest::-webkit-scrollbar{display:none}
+  .track{display:flex;align-items:flex-end;gap:clamp(6px,1.6vw,26px);margin:auto}
+
+  .tree-col{
+    flex:0 0 auto;
+    width:min(31vw, 420px, calc(84vh * .633));
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    scroll-snap-align:center;
+  }
+  .tree-box{
+    position:relative;width:100%;aspect-ratio:159 / 251;
+    container-type:size;
+  }
+  .halo{
+    position:absolute;inset:2% 2% 8%;
+    background:radial-gradient(ellipse at 50% 45%, rgba(255,214,150,.20) 0%, rgba(255,214,150,.07) 42%, rgba(255,214,150,0) 70%);
+    filter:blur(4px);pointer-events:none;
+  }
+  .tree-img{
+    position:absolute;inset:0;width:100%;height:100%;display:block;
+    filter:drop-shadow(0 10px 22px rgba(0,0,0,.5));
+    user-select:none;-webkit-user-drag:none;
+  }
+  .mound{
+    position:absolute;left:2%;right:2%;bottom:-1%;height:10%;
+    background:radial-gradient(ellipse at 50% 50%, rgba(214,230,245,.55) 0%, rgba(214,230,245,.22) 45%, rgba(214,230,245,0) 72%);
+    pointer-events:none;
+  }
+  .tree-label{
+    display:flex;align-items:center;gap:8px;
+    font-family:"Noto Serif SC",serif;font-size:clamp(11px,1.1vw,13px);
+    letter-spacing:.22em;color:#c9b78f;text-shadow:0 0 14px rgba(255,205,130,.25);
+    transition:color .4s;
+  }
+  .tree-label b{font-weight:600}
+  .tree-label .tcount{
+    font-family:"Noto Sans SC",sans-serif;font-size:10px;letter-spacing:.12em;color:#8ea3ba;
+    border:1px solid rgba(142,163,186,.3);border-radius:999px;padding:2px 8px;transition:.4s;
+  }
+  .tree-label.done{color:#f0d49a}
+  .tree-label.done .tcount{color:#f0d49a;border-color:rgba(240,212,154,.55);background:rgba(240,212,154,.1)}
+
+  /* ===== 贺卡 ===== */
+  .card{
+    position:absolute;z-index:5;border:0;background:none;padding:0;cursor:pointer;
+    transform:translate(-50%,-50%) rotate(var(--r));
+    transition:opacity .25s ease;
+    -webkit-appearance:none;appearance:none;
+  }
+  .card-in{
+    display:block;position:relative;transform-origin:50% -30%;
+    animation:sway var(--dur,6.4s) ease-in-out infinite;
+    animation-delay:var(--delay,0s);
+  }
+  @keyframes sway{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(1.8deg)}}
+  .string{
+    position:absolute;left:50%;bottom:100%;width:1px;height:3.6cqw;
+    background:linear-gradient(to top, rgba(226,206,160,.9), rgba(226,206,160,.1));
+    transform:translateX(-50%);
+  }
+  .string::after{
+    content:"";position:absolute;left:50%;top:-.5cqw;width:1.1cqw;height:1.1cqw;
+    border-radius:50%;border:1px solid rgba(226,206,160,.85);transform:translateX(-50%);
+  }
+  .face{
+    display:block;position:relative;width:10cqw;aspect-ratio:115 / 166;
+    transition:transform .3s cubic-bezier(.2,.9,.3,1.3), filter .3s;
+  }
+  .face img{
+    width:100%;height:100%;display:block;
+    filter:drop-shadow(0 1.4cqw 2cqw rgba(0,0,0,.5)) brightness(1.07);
+  }
+  .card:hover .face,.card:focus-visible .face{transform:scale(1.14) translateY(-.4cqw)}
+  .card:hover .face img{filter:drop-shadow(0 0 2.4cqw rgba(255,215,150,.55)) drop-shadow(0 1.6cqw 2.4cqw rgba(0,0,0,.55))}
+  .card:focus-visible{outline:none}
+  .card.read .face::after{
+    content:"";position:absolute;right:1%;top:-2%;width:24%;aspect-ratio:1;border-radius:50%;
+    background:#e9c46a;box-shadow:0 0 1.2cqw rgba(233,196,106,.95), 0 0 .3cqw rgba(0,0,0,.4);
+  }
+  .card.taken{opacity:0;pointer-events:none}
+
+  .swipe-hint{
+    position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:7;display:none;
+    font-size:11px;letter-spacing:.16em;color:#8ea3ba;
+    background:rgba(255,240,205,.05);border:1px solid rgba(142,163,186,.22);
+    padding:5px 14px;border-radius:999px;
+  }
+
+  /* ===== 放大贺卡 ===== */
+  .veil{
+    position:fixed;inset:0;z-index:20;
+    background:radial-gradient(60% 60% at 50% 50%, rgba(6,10,20,.5), rgba(2,4,9,.8));
+    -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+    opacity:0;visibility:hidden;transition:opacity .45s ease, visibility .45s;
+  }
+  .veil.on{opacity:1;visibility:visible}
+
+  .big{
+    position:fixed;left:50%;top:50%;z-index:21;width:min(86vw, 410px);
+    transform:translate(-50%,-50%);opacity:0;visibility:hidden;
+    transition:opacity .5s ease, visibility .5s;
+  }
+  .big.on{opacity:1;visibility:visible}
+  .paper{
+    position:relative;width:100%;aspect-ratio:115 / 166;
+    filter:drop-shadow(0 26px 60px rgba(0,0,0,.62));
+  }
+  .paper > img{
+    position:absolute;inset:0;width:100%;height:100%;display:block;
+    user-select:none;-webkit-user-drag:none;
+  }
+  .close{
+    position:absolute;top:-14px;right:-10px;z-index:3;width:34px;height:34px;border-radius:50%;
+    cursor:pointer;border:1px solid rgba(240,225,190,.35);background:rgba(20,20,26,.72);
+    color:#f0e2c4;font-size:13px;line-height:1;display:grid;place-items:center;
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);transition:.25s;
+  }
+  .close:hover{background:rgba(45,40,50,.9);transform:rotate(90deg)}
+
+  .toast{
+    position:fixed;left:50%;bottom:20px;z-index:19;transform:translate(-50%,20px);
+    padding:10px 20px;border-radius:999px;
+    background:rgba(240,220,170,.1);border:1px solid rgba(226,196,132,.4);
+    color:#f0ddb4;font-size:12.5px;letter-spacing:.16em;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    opacity:0;visibility:hidden;transition:.5s ease;pointer-events:none;white-space:nowrap;
+  }
+  .toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+  @media (max-width:900px){
+    .tree-col{width:min(94vw, 420px, calc(74vh * .633))}
+    .swipe-hint{display:block}
+    .toast{bottom:48px;font-size:11.5px;letter-spacing:.08em}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card-in{animation:none}
+    .star{animation:none;opacity:.6}
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div id="stars"></div>
+<canvas id="snow"></canvas>
+
+<header class="hud">
+  <div class="title">贺 卡 林</div>
+  <div class="sub">三棵圣诞树 · 每棵挂着 15 张贺卡</div>
+  <div class="count"><span id="readNum">0</span> / 45 已读</div>
+</header>
+<button class="sound" id="soundBtn" aria-label="开关音效">♪</button>
+
+<div class="forest" id="forest"><div class="track" id="track"></div></div>
+<div class="swipe-hint">左右滑动 · 看看另外两棵树</div>
+
+<div class="veil" id="veil"></div>
+<div class="big" id="big">
+  <div class="paper">
+    <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X8CQbA2vOoIXUPxMOggcDptEnYc" alt="">
+    <button class="close" id="closeBtn" aria-label="收起贺卡">✕</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">45 张贺卡全部读完 · 圣诞快乐</div>
+
+<script>
+const TREE_IMG = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GwgwbSnovoK9CYxX57Kcz6PEnzg';
+
+// ========== 45张贺卡图片，3棵树，每棵15张 ==========
+// tree0：星光树 15张；tree1：暖炉树15张；tree2：远行树15张
+const ALL_CARD_IMGS = [
+  // ---- 第1棵树 星光树 0‑14 ----
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+
+  // ---- 第2棵树 暖炉树 15‑29 ----
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+
+  // ---- 第3棵树 远行树 30‑44 ----
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+  "https://imagetourl.im/api/storage/file?key=anon%2F-%2F8203285571289-2bcf9443-7b09-4290-aa56-99a0c612af4a-__.png",
+];
+
+/* ================= 内容 ================= */
+const TREES = [
+  {
+    name: '星光树',
+    texts: [
+      ['愿今夜有雪，脚下有光，回家的路一路都亮。', '—— 一个还没睡的人'],
+      ['愿你在漫长的冬天里，始终有一盏为自己留的灯。', '—— 树下的雪'],
+      ['圣诞的星落在肩上，愿它替你带走这一年的重量。', '—— 壁炉边的人'],
+      ['愿所有等待都有回音，所有深夜都有天明。', '—— 老朋友'],
+      ['今年最后一晚的雪，落在你窗前时，是温柔的形状。', '—— 圣诞老人'],
+      ['愿你的愿望不必许得太大声，也会被听见。', '—— 某位挂卡人'],
+      ['愿你走过的长街都亮着灯，敲开的门都有人应。', '—— 12 月 24 日的夜里'],
+      ['愿你在十二月的风里，也能走出一身暖意。', '—— 一位很远的你'],
+      ['星星不为谁停留，但今晚它替你多亮了一会儿。', '—— 铃铛'],
+      ['愿你的日子像树上的灯，一盏接一盏地亮起来。', '—— 这棵树'],
+      ['旧年的雪化了，新年会在原地等你。', '—— 先走的那个人'],
+      ['愿你被岁月温柔相待，也被自己好好照顾。', '—— 你的影子'],
+      ['愿你惦记的人，也在同一片雪里想起你。', '—— 窗边'],
+      ['愿今晚的钟声，敲在所有好事的前面。', '—— 午夜'],
+      ['愿你所念皆星河，所行皆坦途。', '—— 星光']
+    ]
+  },
+  {
+    name: '暖炉树',
+    texts: [
+      ['愿你的袜子里装满糖，口袋里装满好事。', '—— 圣诞老人'],
+      ['冬天最好的事，是有人替你把被窝焐热。', '—— 同住的人'],
+      ['愿你有热汤、有软枕头，有一夜到天亮的睡眠。', '—— 厨房'],
+      ['希望你今年冬天，没有一次感冒，也没有一次失眠。', '—— 医生朋友'],
+      ['愿你每天都能吃到想吃的那一口。', '—— 冰箱'],
+      ['愿你的每一个「再睡五分钟」，都有底气。', '—— 你的床'],
+      ['愿暖气够足，账单够轻，心事够少。', '—— 房东'],
+      ['愿你被需要的样子，始终被珍惜。', '—— 同事'],
+      ['希望你走在雪地里，脚下咯吱咯吱，心里干干净净。', '—— 小路'],
+      ['愿你今年少加几天班，多看几场日落。', '—— 窗外的天'],
+      ['愿你的手机电量常满，消息里常有问候。', '—— 充电线'],
+      ['愿你寒夜里伸手，总能摸到一只暖手宝。', '—— 手套'],
+      ['愿你有人陪你吃火锅，有人等你回家。', '—— 饭桌'],
+      ['愿你把日子过得像热可可，甜一点，慢一点。', '—— 马克杯'],
+      ['愿你的冬天，短得像一场好梦。', '—— 枕头']
+    ]
+  },
+  {
+    name: '远行树',
+    texts: [
+      ['圣诞快乐。愿你去年的遗憾，今年通通补齐。', '—— 老朋友'],
+      ['愿你在新的一年里，敢做想做的事，敢说想说的话。', '—— 推你一把的人'],
+      ['愿你想要的东西，不用踮脚就能拿到。', '—— 你的手'],
+      ['愿你被生活偏爱，被人群记住。', '—— 人群'],
+      ['今年你撑过来的样子，值得一张贺卡。', '—— 圣诞老人'],
+      ['愿你今年没说出口的委屈，都变成明年的底气。', '—— 深夜'],
+      ['祝你发财，祝你健康，祝你有人陪。', '—— 三个愿望'],
+      ['愿你的努力都有回响，你的沉默都有人懂。', '—— 桌前的灯'],
+      ['希望你回头时，来路上开满花。', '—— 来路'],
+      ['愿你有不将就的勇气，也有将就的温柔。', '—— 车站'],
+      ['愿你遇见的人都可信，说出口的话都算数。', '—— 信封'],
+      ['祝你今年的运气，刚好够用，又绰绰有余。', '—— 骰子'],
+      ['愿你和喜欢的人，一起把这个冬天过成春天。', '—— 春天'],
+      ['愿你的下一次出发，比这次更轻松一些。', '—— 行李箱'],
+      ['无论这一年怎样，都值得被温柔地道一声再见。', '—— 这棵树']
+    ]
+  }
+];
+
+/* 15 个挂点：x/y 为树框内的百分比，r 为初始倾斜 */
+const POS = [
+  {x:50, y:11, r:-4},
+  {x:41, y:22, r:-7}, {x:59, y:22, r:6},
+  {x:31, y:33, r:5}, {x:50, y:33, r:-3}, {x:69, y:33, r:-6},
+  {x:25, y:45, r:-6}, {x:50, y:45, r:4}, {x:75, y:45, r:7},
+  {x:20, y:56, r:6}, {x:50, y:56, r:-5}, {x:80, y:56, r:3},
+  {x:26, y:67, r:-5}, {x:50, y:67, r:6}, {x:74, y:67, r:-7}
+];
+
+const TINT = [
+  'drop-shadow(0 10px 22px rgba(0,0,0,.5)) hue-rotate(-6deg) saturate(1.08) brightness(1.05)',
+  'drop-shadow(0 10px 22px rgba(0,0,0,.5)) hue-rotate(16deg) saturate(.92) brightness(.96)',
+  'drop-shadow(0 10px 22px rgba(0,0,0,.5)) hue-rotate(-18deg) saturate(.95) brightness(.9)'
+];
+
+/* ================= 构建 ================= */
+const track = document.getElementById('track');
+const trees = [];
+
+TREES.forEach((data, t) => {
+  const col = document.createElement('section');
+  col.className = 'tree-col';
+
+  const box = document.createElement('div');
+  box.className = 'tree-box';
+  box.innerHTML = `
+    <div class="halo"></div>
+    <img class="tree-img" src="${TREE_IMG}" alt="圣诞树" style="filter:${TINT[t]}">
+    <div class="mound"></div>`;
+
+  const label = document.createElement('div');
+  label.className = 'tree-label';
+  label.innerHTML = `<b>${data.name}</b><span class="tcount">0 / 15</span>`;
+
+  col.appendChild(box);
+  col.appendChild(label);
+  track.appendChild(col);
+
+  const cards = POS.map((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'card';
+    btn.type = 'button';
+    btn.dataset.t = t;
+    btn.dataset.i = i;
+    btn.setAttribute('aria-label', `${data.name} 第 ${i + 1} 张贺卡`);
+    btn.style.cssText = `left:${p.x}%;top:${p.y}%;--r:${p.r}deg;--dur:${(6 + (i % 5) * .34).toFixed(2)}s;--delay:${(i * .29).toFixed(2)}s;`;
+    const globalIdx = t * 15 + i;
+const currentCardSrc = ALL_CARD_IMGS[globalIdx];
+btn.innerHTML = `
+      <span class="card-in">
+        <span class="string"></span>
+        <span class="face"><img src="${currentCardSrc}" alt=""></span>
+      </span>`;
+
+    btn.addEventListener('click', () => openCard(t, i));
+    box.appendChild(btn);
+    return btn;
+  });
+
+  trees.push({ data, box, label, cards, read: new Set() });
+});
+
+/* ================= 星空 ================= */
+(function stars(){
+  const box = document.getElementById('stars');
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < 80; i++){
+    const s = document.createElement('span');
+    s.className = 'star';
+    const size = Math.random() * 1.8 + .8;
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*76}%;width:${size}px;height:${size}px;animation-delay:${(Math.random()*5).toFixed(2)}s;animation-duration:${(3+Math.random()*4).toFixed(2)}s;`;
+    frag.appendChild(s);
+  }
+  box.appendChild(frag);
+})();
+
+/* ================= 落雪 ================= */
+(function snow(){
+  const cv = document.getElementById('snow');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, flakes = [];
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function build(){
+    const n = Math.round(Math.min(160, W * H / 12000));
+    flakes = Array.from({length:n}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.7 + .6, s: Math.random()*.55 + .22,
+      a: Math.random()*.5 + .25, p: Math.random()*Math.PI*2, sp: Math.random()*.8 + .35
+    }));
+  }
+  function drawStatic(){
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes){
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+      ctx.fillStyle = `rgba(255,255,255,${f.a})`; ctx.fill();
+    }
+  }
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    build();
+    if (reduce) drawStatic();
+  }
+  function loop(){
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes){
+      f.y += f.s; f.p += .01;
+      f.x += Math.sin(f.p) * f.sp * .45;
+      if (f.y > H + 6){ f.y = -6; f.x = Math.random()*W; }
+      if (f.x > W + 6) f.x = -6;
+      if (f.x < -6) f.x = W + 6;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+      ctx.fillStyle = `rgba(255,255,255,${f.a})`; ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  if (!reduce) requestAnimationFrame(loop);
+})();
+
+/* ================= 音效 ================= */
+let actx = null, muted = false;
+function chime(){
+  if (muted) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t0 = actx.currentTime;
+    [1046.5, 1568].forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      const st = t0 + i * .07;
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(.07 / (i + 1), st + .015);
+      g.gain.exponentialRampToValueAtTime(.0001, st + 1.1);
+      o.connect(g); g.connect(actx.destination);
+      o.start(st); o.stop(st + 1.2);
+    });
+  }catch(e){ /* ignore */ }
+}
+document.getElementById('soundBtn').addEventListener('click', function(){
+  muted = !muted;
+  this.classList.toggle('off', muted);
+});
+
+/* ================= 取卡 / 放回 ================= */
+const veil = document.getElementById('veil');
+const big = document.getElementById('big');
+const toast = document.getElementById('toast');
+
+let openT = -1, openI = -1, busy = false;
+
+function totalRead(){ return trees.reduce((n, tr) => n + tr.read.size, 0); }
+
+function openCard(t, i){
+  if (busy || (openT === t && openI === i)) return;
+  const tr = trees[t];
+  const elmt = tr.cards[i];
+  const rect = elmt.getBoundingClientRect();
+  const p = POS[i];
+  openT = t; openI = i; busy = true;
+
+  // 新增：弹窗切换为当前贺卡图片
+  const globalIdx = t * 15 + i;
+  const popupImg = big.querySelector(".paper > img");
+  popupImg.src = ALL_CARD_IMGS[globalIdx];
+
+  elmt.classList.add('taken');
+  veil.classList.add('on');
+  big.classList.add('on');
+  //……后面原有代码保持不动
+
+
+  const br = big.getBoundingClientRect();
+  const scale = Math.max(.12, Math.min(1, rect.width / br.width));
+  const dx = (rect.left + rect.width / 2) - (br.left + br.width / 2);
+  const dy = (rect.top + rect.height / 2) - (br.top + br.height / 2);
+
+  big.style.transition = 'none';
+  big.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${p.r}deg) scale(${scale})`;
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      big.style.transition = 'transform .72s cubic-bezier(.22,.9,.24,1), opacity .5s ease';
+      big.style.transform = 'translate(-50%,-50%) scale(1) rotate(0deg)';
+    });
+  });
+
+  chime();
+  setTimeout(() => { busy = false; }, 300);
+
+  if (!tr.read.has(i)){
+    tr.read.add(i);
+    elmt.classList.add('read');
+    tr.label.querySelector('.tcount').textContent = `${tr.read.size} / 15`;
+    if (tr.read.size === 15) tr.label.classList.add('done');
+    document.getElementById('readNum').textContent = totalRead();
+    if (totalRead() === 45){
+      setTimeout(() => {
+        toast.classList.add('on');
+        setTimeout(() => toast.classList.remove('on'), 5000);
+      }, 900);
+    }
+  }
+}
+
+function closeCard(){
+  if (openT < 0) return;
+  const t = openT, i = openI;
+  const tr = trees[t];
+  const elmt = tr.cards[i];
+  const rect = elmt.getBoundingClientRect();
+  const br = big.getBoundingClientRect();
+
+  openT = -1; openI = -1; busy = true;
+
+  const scale = Math.max(.12, Math.min(1, rect.width / br.width));
+  const dx = (rect.left + rect.width / 2) - (br.left + br.width / 2);
+  const dy = (rect.top + rect.height / 2) - (br.top + br.height / 2);
+
+  big.style.transition = 'transform .58s cubic-bezier(.55,0,.75,.4), opacity .5s ease .06s';
+  big.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${POS[i].r}deg) scale(${scale})`;
+  veil.classList.remove('on');
+
+  setTimeout(() => {
+    big.classList.remove('on');
+    big.style.transition = 'none';
+    big.style.transform = 'translate(-50%,-50%)';
+    elmt.classList.remove('taken');
+    busy = false;
+  }, 520);
+}
+
+veil.addEventListener('click', closeCard);
+document.getElementById('closeBtn').addEventListener('click', closeCard);
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeCard();
+  if (openT < 0 || busy) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+    const step = e.key === 'ArrowRight' ? 1 : -1;
+    const nt = openT, ni = (openI + step + 15) % 15;
+    trees[nt].cards[openI].classList.remove('taken');
+    openT = -1; openI = -1;
+    big.classList.remove('on');
+    veil.classList.remove('on');
+    setTimeout(() => openCard(nt, ni), 60);
+  }
+});
+</script>
+</body>
+</html>
